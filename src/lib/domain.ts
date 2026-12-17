@@ -26,6 +26,9 @@ import type {
   PendingDTO,
 } from "./types";
 
+/** Валюта новых семей: белорусский рубль. Суммы показываются как «2,50 р.». */
+export const DEFAULT_CURRENCY = "р.";
+
 /** Сколько ребёнок может отменить случайную отметку (интерфейс показывает кнопку несколько секунд). */
 export const CANCEL_WINDOW_MS = 2 * 60 * 1000;
 
@@ -247,7 +250,7 @@ export async function createFamily(viewer: Viewer, name: string) {
   if (existing) throw conflict("already_member", "Вы уже состоите в семье");
 
   const family = unwrap(
-    await db().from("families").insert({ name }).select("*").single(),
+    await db().from("families").insert({ name, currency: DEFAULT_CURRENCY }).select("*").single(),
   ) as FamilyRow;
   const { error } = await db().from("members").insert({
     family_id: family.id,
