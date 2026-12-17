@@ -9,7 +9,14 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "bot:setup": "node --no-network-family-autoselection --dns-result-order=ipv4first --env-file=.env scripts/setup-bot.mjs"
+    "bot:setup": "node --no-network-family-autoselection --dns-result-order=ipv4first --env-file=.env scripts/setup-bot.mjs",
+    "lint": "eslint . --max-warnings=0",
+    "lint:fix": "eslint . --fix",
+    "lint:css": "stylelint \"src/**/*.css\"",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm run lint:css && npm run format:check && npm test",
+    "prepare": "husky"
   },
   "engines": {
     "node": ">=20"
@@ -25,6 +32,14 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "eslint-config-prettier": "^10.2.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.3",
+    "stylelint": "^18.2.0",
+    "stylelint-config-standard": "^41.1.0",
     "typescript": "5.9",
     "vitest": "^4.1.12"
   }

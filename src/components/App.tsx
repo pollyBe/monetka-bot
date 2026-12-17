@@ -75,12 +75,11 @@ export default function App() {
     app?.expand();
     app?.disableVerticalSwipes?.();
 
-    if (!authHeader()) {
-      setFatal("Откройте «Копилку дел» из Telegram");
-      return;
-    }
-
     (async () => {
+      if (!authHeader()) {
+        setFatal("Откройте «Копилку дел» из Telegram");
+        return;
+      }
       try {
         let s = await api<AppState>("state");
         const token = inviteToken();
@@ -89,7 +88,11 @@ export default function App() {
             s = await api<AppState>("join", { body: { token } });
             haptic.success();
           } catch (err) {
-            showToast({ text: err instanceof Error ? err.message : "Не удалось вступить", error: true, ms: 6000 });
+            showToast({
+              text: err instanceof Error ? err.message : "Не удалось вступить",
+              error: true,
+              ms: 6000,
+            });
           }
         }
         setState(s);

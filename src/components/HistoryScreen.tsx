@@ -8,12 +8,18 @@ import { useApp } from "./App";
 import { Empty, Spinner } from "./ui";
 
 function dayLabel(iso: string, timeZone: string): string {
-  const fmt = (d: Date) => d.toLocaleDateString("ru-RU", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  const fmt = (d: Date) =>
+    d.toLocaleDateString("ru-RU", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
   const day = fmt(new Date(iso));
   const now = new Date();
   if (day === fmt(now)) return "Сегодня";
   if (day === fmt(new Date(now.getTime() - 86400000))) return "Вчера";
-  return new Date(iso).toLocaleDateString("ru-RU", { timeZone, day: "numeric", month: "long", weekday: "short" });
+  return new Date(iso).toLocaleDateString("ru-RU", {
+    timeZone,
+    day: "numeric",
+    month: "long",
+    weekday: "short",
+  });
 }
 
 export default function HistoryScreen() {
@@ -26,7 +32,6 @@ export default function HistoryScreen() {
 
   useEffect(() => {
     let alive = true;
-    setItems(null);
     run(() => api<{ items: HistoryItem[] }>(`history${childId ? `?childId=${childId}` : ""}`)).then((r) => {
       if (alive) setItems(r?.items ?? []);
     });
@@ -34,6 +39,12 @@ export default function HistoryScreen() {
       alive = false;
     };
   }, [childId, run]);
+
+  const selectChild = (id: string) => {
+    if (id === childId) return;
+    setItems(null);
+    setChildId(id);
+  };
 
   const groups: { label: string; items: HistoryItem[] }[] = [];
   for (const item of items ?? []) {
@@ -56,11 +67,15 @@ export default function HistoryScreen() {
 
       {isAdmin && children.length > 1 && (
         <div className="chips" style={{ marginBottom: 12 }}>
-          <button className={`chip ${childId === "" ? "active" : ""}`} onClick={() => setChildId("")}>
+          <button className={`chip ${childId === "" ? "active" : ""}`} onClick={() => selectChild("")}>
             Все дети
           </button>
           {children.map((c) => (
-            <button key={c.id} className={`chip ${childId === c.id ? "active" : ""}`} onClick={() => setChildId(c.id)}>
+            <button
+              key={c.id}
+              className={`chip ${childId === c.id ? "active" : ""}`}
+              onClick={() => selectChild(c.id)}
+            >
               {c.displayName}
             </button>
           ))}
@@ -83,7 +98,11 @@ export default function HistoryScreen() {
                     <div className="ellipsis">{i.title}</div>
                     <div className="hint ellipsis">
                       {isAdmin && children.length > 1 && !childId && `${i.childName} · `}
-                      {new Date(i.at).toLocaleTimeString("ru-RU", { timeZone: timezone, hour: "2-digit", minute: "2-digit" })}
+                      {new Date(i.at).toLocaleTimeString("ru-RU", {
+                        timeZone: timezone,
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
                       {i.status === "rejected" && " · не засчитано"}
                       {i.status === "pending" && " · ждёт проверки"}
                       {i.comment && ` · ${i.comment}`}

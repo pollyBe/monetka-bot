@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { AppState, ChoreDTO } from "@/lib/types";
 import { FREQUENCY_LABELS, money } from "@/lib/format";
 import { api } from "../api";
@@ -17,25 +17,26 @@ export default function AdminChores() {
   const [editing, setEditing] = useState<ChoreDTO | "new" | null>(null);
 
   // Сортировка перетаскиванием за «≡»: порядок меняется вживую, сохраняется при отпускании.
-  const [order, setOrder] = useState(active.map((c) => c.id));
+  // dragOrder живёт только во время перетаскивания и сохранения, иначе порядок берётся с сервера.
+  const [dragOrder, setDragOrder] = useState<string[] | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const itemRefs = useRef(new Map<string, HTMLDivElement>());
-  const activeKey = active.map((c) => c.id).join(",");
-  useEffect(() => {
-    if (!dragId) setOrder(activeKey ? activeKey.split(",") : []);
-  }, [activeKey, dragId]);
+  const activeIds = active.map((c) => c.id);
+  const order = dragOrder ?? activeIds;
 
   const onPointerDown = (e: ReactPointerEvent, id: string) => {
     e.preventDefault();
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     haptic.tap();
+    setDragOrder(activeIds);
     setDragId(id);
   };
 
   const onPointerMove = (e: ReactPointerEvent) => {
     if (!dragId) return;
     const y = e.clientY;
-    setOrder((prev) => {
+    setDragOrder((current) => {
+      const prev = current ?? activeIds;
       const without = prev.filter((id) => id !== dragId);
       let index = without.length;
       for (let i = 0; i < without.length; i++) {
@@ -53,17 +54,20 @@ export default function AdminChores() {
 
   const onPointerUp = async () => {
     if (!dragId) return;
-    const changed = order.join() !== activeKey;
+    const changed = order.join() !== activeIds.join();
     setDragId(null);
     if (changed) {
       const s = await run(() => api<AppState>("chores/reorder", { body: { ids: order } }));
       if (s) setState(s);
     }
+    setDragOrder(null);
   };
 
   const setArchived = async (chore: ChoreDTO, value: boolean) => {
     haptic.tap();
-    const s = await run(() => api<AppState>("chores", { method: "PATCH", body: { id: chore.id, archived: value } }));
+    const s = await run(() =>
+      api<AppState>("chores", { method: "PATCH", body: { id: chore.id, archived: value } }),
+    );
     if (s) setState(s);
   };
 
@@ -114,11 +118,14 @@ export default function AdminChores() {
       </div>
 
       {active.length === 0 ? (
-        <Empty icon="📋">
-          Пока нет дел. Добавьте первое — например, «🐱 Лоток — 1 {currency}».
-        </Empty>
+        <Empty icon="📋">Пока нет дел. Добавьте первое — например, «🐱 Лоток — 1 {currency}».</Empty>
       ) : (
-        <div className="stack">{order.map((id) => byId.get(id)).filter(Boolean).map((c) => card(c!, true))}</div>
+        <div className="stack">
+          {order
+            .map((id) => byId.get(id))
+            .filter(Boolean)
+            .map((c) => card(c!, true))}
+        </div>
       )}
 
       {archived.length > 0 && (
@@ -128,7 +135,9 @@ export default function AdminChores() {
         </>
       )}
 
-      {editing && <ChoreForm chore={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
+      {editing && (
+        <ChoreForm chore={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />
+      )}
     </div>
   );
 }

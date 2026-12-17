@@ -21,7 +21,8 @@ export default function AdminHome({ goTo }: { goTo: (tab: "chores" | "family") =
     const s = await run(() => api<AppState>("completions/decide", { body: { id, approve } }));
     setBusy(null);
     if (s) {
-      approve ? haptic.success() : haptic.tap();
+      if (approve) haptic.success();
+      else haptic.tap();
       setState(s);
     }
   };
@@ -62,7 +63,10 @@ export default function AdminHome({ goTo }: { goTo: (tab: "chores" | "family") =
                   >
                     💸 Выплатил
                   </button>
-                  <button className="btn small ghost" onClick={() => setMoney({ childId: c.id, kind: "bonus" })}>
+                  <button
+                    className="btn small ghost"
+                    onClick={() => setMoney({ childId: c.id, kind: "bonus" })}
+                  >
                     🎁 Бонус
                   </button>
                 </div>

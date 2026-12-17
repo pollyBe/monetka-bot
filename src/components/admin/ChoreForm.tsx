@@ -18,7 +18,24 @@ const TEMPLATES: { title: string; emoji: string; reward: number; frequency: Freq
   { title: "Убрать комнату", emoji: "🧹", reward: 5, frequency: "weekly" },
 ];
 
-const EMOJIS = ["🐱", "🐶", "🗑️", "🍽️", "📚", "🪴", "🧹", "🛏️", "🧺", "👕", "🦷", "🚿", "🛒", "🎹", "⚽", "✨"];
+const EMOJIS = [
+  "🐱",
+  "🐶",
+  "🗑️",
+  "🍽️",
+  "📚",
+  "🪴",
+  "🧹",
+  "🛏️",
+  "🧺",
+  "👕",
+  "🦷",
+  "🚿",
+  "🛒",
+  "🎹",
+  "⚽",
+  "✨",
+];
 
 const FREQUENCIES: Frequency[] = ["daily", "weekly", "unlimited", "once"];
 
@@ -113,7 +130,11 @@ export default function ChoreForm({ chore, onClose }: { chore?: ChoreDTO; onClos
         <span>Иконка</span>
         <div className="chips">
           {EMOJIS.map((e) => (
-            <button key={e} className={`emoji-chip ${emoji === e ? "active" : ""}`} onClick={() => setEmoji(e)}>
+            <button
+              key={e}
+              className={`emoji-chip ${emoji === e ? "active" : ""}`}
+              onClick={() => setEmoji(e)}
+            >
               {e}
             </button>
           ))}
@@ -161,7 +182,9 @@ export default function ChoreForm({ chore, onClose }: { chore?: ChoreDTO; onClos
         <div className="grow">
           <div>Нужно подтверждение</div>
           <div className="hint">
-            {requiresApproval ? "Сумма попадёт в копилку после проверки" : "Засчитывается сразу после нажатия"}
+            {requiresApproval
+              ? "Сумма попадёт в копилку после проверки"
+              : "Засчитывается сразу после нажатия"}
           </div>
         </div>
         <Switch on={requiresApproval} onChange={setRequiresApproval} label="Нужно подтверждение" />

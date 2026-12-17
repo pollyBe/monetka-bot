@@ -14,7 +14,14 @@ import {
 import { badRequest, conflict, forbidden, notFound } from "./http";
 import { periodKey, type Frequency } from "./period";
 import { money } from "./format";
-import { editMessage, escapeHtml as h, miniAppLink, openAppButton, sendMessage, type InlineKeyboard } from "./bot";
+import {
+  editMessage,
+  escapeHtml as h,
+  miniAppLink,
+  openAppButton,
+  sendMessage,
+  type InlineKeyboard,
+} from "./bot";
 import type { MemberContext, Viewer } from "./auth";
 import type {
   AppState,
@@ -92,7 +99,9 @@ async function ensureInvites(family: FamilyRow, createdBy: string) {
   for (const role of ["child", "admin"] as Role[]) {
     if (!byRole.has(role)) {
       const token = crypto.randomBytes(12).toString("base64url");
-      const { error } = await db().from("invites").insert({ token, family_id: family.id, role, created_by: createdBy });
+      const { error } = await db()
+        .from("invites")
+        .insert({ token, family_id: family.id, role, created_by: createdBy });
       if (error && !isUniqueViolation(error)) throw error;
       if (error) return ensureInvites(family, createdBy); // создали параллельно — перечитываем
       byRole.set(role, token);
@@ -252,12 +261,14 @@ export async function createFamily(viewer: Viewer, name: string) {
   const family = unwrap(
     await db().from("families").insert({ name, currency: DEFAULT_CURRENCY }).select("*").single(),
   ) as FamilyRow;
-  const { error } = await db().from("members").insert({
-    family_id: family.id,
-    tg_user_id: viewer.tgUser.id,
-    role: "admin",
-    display_name: defaultName(viewer),
-  });
+  const { error } = await db()
+    .from("members")
+    .insert({
+      family_id: family.id,
+      tg_user_id: viewer.tgUser.id,
+      role: "admin",
+      display_name: defaultName(viewer),
+    });
   if (error) {
     await db().from("families").delete().eq("id", family.id);
     if (isUniqueViolation(error)) throw conflict("already_member", "Вы уже состоите в семье");
@@ -297,10 +308,14 @@ export async function joinFamily(viewer: Viewer, token: string) {
       .single(),
   ) as MemberRow;
 
-  const admins = (await loadMembers(invite.family_id)).filter((m) => m.role === "admin" && m.id !== member.id);
+  const admins = (await loadMembers(invite.family_id)).filter(
+    (m) => m.role === "admin" && m.id !== member.id,
+  );
   const who = invite.role === "child" ? "ребёнок" : "взрослый";
   await Promise.all(
-    admins.map((a) => sendMessage(a.tg_user_id, `👋 <b>${h(member.display_name)}</b> теперь в семье (${who}).`)),
+    admins.map((a) =>
+      sendMessage(a.tg_user_id, `👋 <b>${h(member.display_name)}</b> теперь в семье (${who}).`),
+    ),
   );
 }
 
@@ -381,7 +396,11 @@ export async function createChore(ctx: MemberContext, input: ChoreInput) {
   );
 }
 
-export async function updateChore(ctx: MemberContext, id: string, patch: Partial<ChoreInput> & { archived?: boolean }) {
+export async function updateChore(
+  ctx: MemberContext,
+  id: string,
+  patch: Partial<ChoreInput> & { archived?: boolean },
+) {
   const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (patch.title !== undefined) update.title = patch.title;
   if (patch.emoji !== undefined) update.emoji = patch.emoji;
@@ -408,7 +427,12 @@ export async function reorderChores(ctx: MemberContext, ids: string[]) {
   if (owned.length !== new Set(ids).size) throw badRequest("bad_input", "Список дел устарел");
   await Promise.all(
     ids.map((id, index) =>
-      db().from("chores").update({ sort_order: index + 1 }).eq("id", id).eq("family_id", ctx.family.id).then(unwrap),
+      db()
+        .from("chores")
+        .update({ sort_order: index + 1 })
+        .eq("id", id)
+        .eq("family_id", ctx.family.id)
+        .then(unwrap),
     ),
   );
 }
@@ -417,7 +441,12 @@ export async function reorderChores(ctx: MemberContext, ids: string[]) {
 // Отметки
 // ---------------------------------------------------------------------------
 
-function pendingText(child: string, chore: { emoji: string; title: string }, amount: number, currency: string) {
+function pendingText(
+  child: string,
+  chore: { emoji: string; title: string },
+  amount: number,
+  currency: string,
+) {
   return `🔔 <b>${h(child)}</b>: ${h(chore.emoji)} ${h(chore.title)}, +${h(money(amount, currency))}\nСделано! Засчитать?`;
 }
 
@@ -559,7 +588,9 @@ export async function decideCompletion(
     .eq("id", id)
     .eq("family_id", family.id)
     .eq("status", "pending")
-    .select("*, chore:chores(title, emoji), child:members!completions_child_id_fkey(display_name, tg_user_id)")
+    .select(
+      "*, chore:chores(title, emoji), child:members!completions_child_id_fkey(display_name, tg_user_id)",
+    )
     .maybeSingle();
   if (error) throw error;
 
@@ -626,7 +657,12 @@ async function requireChild(ctx: MemberContext, childId: string): Promise<Member
   return child;
 }
 
-export async function recordPayout(ctx: MemberContext, childId: string, amount: number, comment: string | null) {
+export async function recordPayout(
+  ctx: MemberContext,
+  childId: string,
+  amount: number,
+  comment: string | null,
+) {
   const child = await requireChild(ctx, childId);
   const { data, error } = await db().rpc("record_payout", {
     p_family_id: ctx.family.id,
@@ -693,8 +729,20 @@ export async function history(ctx: MemberContext, childId?: string): Promise<His
       .order("created_at", { ascending: false })
       .limit(limit)
       .then(unwrap),
-    db().from("bonuses").select("*").eq(col, val).order("created_at", { ascending: false }).limit(limit).then(unwrap),
-    db().from("payouts").select("*").eq(col, val).order("created_at", { ascending: false }).limit(limit).then(unwrap),
+    db()
+      .from("bonuses")
+      .select("*")
+      .eq(col, val)
+      .order("created_at", { ascending: false })
+      .limit(limit)
+      .then(unwrap),
+    db()
+      .from("payouts")
+      .select("*")
+      .eq(col, val)
+      .order("created_at", { ascending: false })
+      .limit(limit)
+      .then(unwrap),
     loadMembers(ctx.family.id),
   ]);
   const names = new Map(members.map((m) => [m.id, m.display_name]));
@@ -713,32 +761,28 @@ export async function history(ctx: MemberContext, childId?: string): Promise<His
         status: c.status as "pending" | "approved" | "rejected",
       }),
     ),
-    ...(bonuses as MoneyRow[]).map(
-      (b): HistoryItem => ({
-        kind: "bonus",
-        id: b.id,
-        at: b.created_at,
-        amount: num(b.amount),
-        childId: b.child_id,
-        childName: names.get(b.child_id) ?? "",
-        title: "Бонус",
-        emoji: "🎁",
-        comment: b.comment,
-      }),
-    ),
-    ...(payouts as MoneyRow[]).map(
-      (p): HistoryItem => ({
-        kind: "payout",
-        id: p.id,
-        at: p.created_at,
-        amount: num(p.amount),
-        childId: p.child_id,
-        childName: names.get(p.child_id) ?? "",
-        title: "Выплата",
-        emoji: "💸",
-        comment: p.comment,
-      }),
-    ),
+    ...(bonuses as MoneyRow[]).map((b): HistoryItem => ({
+      kind: "bonus",
+      id: b.id,
+      at: b.created_at,
+      amount: num(b.amount),
+      childId: b.child_id,
+      childName: names.get(b.child_id) ?? "",
+      title: "Бонус",
+      emoji: "🎁",
+      comment: b.comment,
+    })),
+    ...(payouts as MoneyRow[]).map((p): HistoryItem => ({
+      kind: "payout",
+      id: p.id,
+      at: p.created_at,
+      amount: num(p.amount),
+      childId: p.child_id,
+      childName: names.get(p.child_id) ?? "",
+      title: "Выплата",
+      emoji: "💸",
+      comment: p.comment,
+    })),
   ];
   return items.sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, limit);
 }

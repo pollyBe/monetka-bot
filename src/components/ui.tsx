@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useEffectEvent, type ReactNode } from "react";
 import { webApp } from "./telegram";
 import { money } from "@/lib/format";
 
@@ -9,13 +9,20 @@ export function Money({ value, currency }: { value: number; currency: string }) 
 }
 
 /** Нижняя шторка. Кнопка «Назад» Telegram тоже её закрывает. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+export function Sheet({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const close = useEffectEvent(() => onClose());
 
   useEffect(() => {
     const back = webApp()?.BackButton;
-    const handle = () => closeRef.current();
+    const handle = () => close();
     back?.onClick(handle);
     back?.show();
     return () => {
@@ -39,7 +46,15 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
-export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Switch({
+  on,
+  onChange,
+  label,
+}: {
+  on: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+}) {
   return (
     <button
       type="button"

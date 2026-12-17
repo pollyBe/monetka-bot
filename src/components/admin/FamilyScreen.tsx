@@ -117,10 +117,19 @@ export default function FamilyScreen() {
       </p>
 
       {renaming && (
-        <Sheet title={renaming === "family" ? "Название семьи" : "Имя участника"} onClose={() => setRenaming(null)}>
+        <Sheet
+          title={renaming === "family" ? "Название семьи" : "Имя участника"}
+          onClose={() => setRenaming(null)}
+        >
           <label className="field">
             <span>{renaming === "family" ? "Название" : "Как показывать в уведомлениях"}</span>
-            <input className="input" value={name} maxLength={64} autoFocus onChange={(e) => setName(e.target.value)} />
+            <input
+              className="input"
+              value={name}
+              maxLength={64}
+              autoFocus
+              onChange={(e) => setName(e.target.value)}
+            />
           </label>
           <button className="btn block" disabled={!name.trim()} onClick={saveName}>
             Сохранить

@@ -28,7 +28,11 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const err = (data ?? {}) as Partial<ApiErrorBody>;
-    throw new ClientApiError(res.status, err.error ?? "network", err.message ?? "Нет связи, попробуйте ещё раз");
+    throw new ClientApiError(
+      res.status,
+      err.error ?? "network",
+      err.message ?? "Нет связи, попробуйте ещё раз",
+    );
   }
   return data as T;
 }

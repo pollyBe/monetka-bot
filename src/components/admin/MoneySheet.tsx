@@ -45,7 +45,10 @@ export default function MoneySheet({
   };
 
   return (
-    <Sheet title={`${kind === "payout" ? "💸 Выплата" : "🎁 Бонус"} — ${child?.displayName ?? ""}`} onClose={onClose}>
+    <Sheet
+      title={`${kind === "payout" ? "💸 Выплата" : "🎁 Бонус"} — ${child?.displayName ?? ""}`}
+      onClose={onClose}
+    >
       {kind === "payout" && <p className="hint">В копилке: {money(balance, currency)}</p>}
       <label className="field">
         <span>Сумма, {currency}</span>

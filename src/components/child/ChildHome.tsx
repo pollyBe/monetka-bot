@@ -22,13 +22,14 @@ export default function ChildHome() {
   const [coins, setCoins] = useState<Coin[]>([]);
   const [bump, setBump] = useState(0);
   const pigRef = useRef<HTMLSpanElement>(null);
+  const coinSeq = useRef(0);
 
   const flyCoin = (from: HTMLElement) => {
     const a = from.getBoundingClientRect();
     const b = pigRef.current?.getBoundingClientRect();
     if (!b) return;
     const coin: Coin = {
-      id: Date.now(),
+      id: ++coinSeq.current,
       x: a.left + a.width / 2 - 14,
       y: a.top + a.height / 2 - 14,
       dx: b.left + b.width / 2 - (a.left + a.width / 2),
@@ -97,7 +98,9 @@ export default function ChildHome() {
                     {st.state === "done" && st.nextLabel && ` · ${st.nextLabel}`}
                     {!!st.pendingCount && ` · ⏳ ${st.pendingCount} на проверке`}
                   </div>
-                  {st.state === "rejected" && <div className="status rejected">❌ не засчитано — переделай</div>}
+                  {st.state === "rejected" && (
+                    <div className="status rejected">❌ не засчитано — переделай</div>
+                  )}
                 </div>
                 {st.state === "pending" && <span className="status pending">⏳ на проверке</span>}
                 {st.state === "done" && <span className="status done">✅ готово</span>}
